@@ -4,9 +4,11 @@
  *
  * Files go browser → Supabase directly, so Vercel's 4.5 MB request cap no
  * longer applies. The effective ceiling is the Supabase project's
- * "Upload file size limit" (Project Settings → Storage). It is 50 MB
- * today; when that is raised, raise SUBMISSION_MAX_MB to match and
- * redeploy — the form, the sign route and the error copy all read it.
+ * "Global file size limit" (dashboard → Storage → Settings), set to 1 GB
+ * on 26 Nov 2026 (probed: 1000 MB accepted, 1100 MB rejected). Keep
+ * SUBMISSION_MAX_MB below that setting so our own error message is the
+ * one students see; if either changes, change the other and redeploy —
+ * the form, the sign route and the error copy all read this constant.
  */
 
 /** Accepted extensions → the content type we store them under. */
@@ -32,7 +34,7 @@ export const SUBMISSION_ACCEPT = Object.keys(SUBMISSION_ALLOWED)
 export const SUBMISSION_ALLOWED_LABEL = "PDF, Word, MP4, MOV, WebM, PNG or JPG";
 
 /** Per-file cap. See the note at the top before changing. */
-export const SUBMISSION_MAX_MB = 50;
+export const SUBMISSION_MAX_MB = 1000;
 export const SUBMISSION_MAX_BYTES = SUBMISSION_MAX_MB * 1024 * 1024;
 
 /** Folders a student may upload into inside the private course-files bucket. */
