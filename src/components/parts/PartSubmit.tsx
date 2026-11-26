@@ -108,6 +108,13 @@ export default function PartSubmit({
   const [submitted, setSubmitted] = useState<ExistingSubmission | null>(
     existing,
   );
+  // After a submit we call router.refresh(), and the server re-renders this
+  // part with the same submission plus its signed download link. Prefer
+  // that server copy whenever it describes the submission we're showing,
+  // so "View attached file" appears without a manual reload. If the student
+  // has clicked "Submit a new response" (submitted === null) the form stays.
+  const shown =
+    submitted && existing && existing.id === submitted.id ? existing : submitted;
 
   function resetInput() {
     if (inputRef.current) inputRef.current.value = "";
@@ -235,7 +242,7 @@ export default function PartSubmit({
     }
   }
 
-  if (submitted) {
+  if (shown) {
     return (
       <div className="rounded-xl border border-brand-success/30 bg-brand-success/5 p-6">
         <div className="flex items-center gap-2 mb-3">
@@ -254,22 +261,22 @@ export default function PartSubmit({
           </svg>
           <p className="text-sm font-medium text-brand-success">
             Submitted{" "}
-            {new Date(submitted.submittedAt).toLocaleDateString("en-IE", {
+            {new Date(shown.submittedAt).toLocaleDateString("en-IE", {
               day: "numeric",
               month: "long",
             })}
           </p>
         </div>
 
-        {submitted.content && (
+        {shown.content && (
           <p className="text-sm text-brand-primary/80 whitespace-pre-wrap">
-            {submitted.content}
+            {shown.content}
           </p>
         )}
 
-        {submitted.fileSignedUrl && (
+        {shown.fileSignedUrl && (
           <a
-            href={submitted.fileSignedUrl}
+            href={shown.fileSignedUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 mt-3 text-sm text-brand-sage hover:text-brand-sage-dark"
@@ -291,19 +298,19 @@ export default function PartSubmit({
           </a>
         )}
 
-        {submitted.feedback && (
+        {shown.feedback && (
           <div className="mt-4 pt-4 border-t border-brand-success/30">
             <p className="text-xs tracking-wider uppercase text-brand-sage mb-1">
               Feedback from the balance team
             </p>
             <p className="text-sm text-brand-primary/90 whitespace-pre-wrap">
-              {submitted.feedback}
+              {shown.feedback}
             </p>
           </div>
         )}
 
         <p className="text-xs text-brand-muted mt-4">
-          {submitted.reviewed
+          {shown.reviewed
             ? "Reviewed by the balance team."
             : "Awaiting review by the balance team."}
         </p>
