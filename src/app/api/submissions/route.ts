@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { sendEmailAsync } from "@/lib/email";
 import { submissionReceivedEmail } from "@/lib/emails/submission-received";
+import { fileExists } from "@/lib/storage";
+import { SUBMISSION_PATH_RE } from "@/lib/upload-limits";
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -28,6 +30,36 @@ export async function POST(req: Request) {
     );
   }
 
+  // A file reference must be one of our own storage paths (never an
+  // arbitrary URL an admin might later click) and the object must really
+  // be there — the browser uploads it directly to storage before this call.
+  let filePath: string | null = null;
+  if (fileUrl) {
+    if (typeof fileUrl !== "string" || !SUBMISSION_PATH_RE.test(fileUrl)) {
+      return NextResponse.json(
+        { error: "Invalid file reference. Please attach the file again." },
+        { status: 400 },
+      );
+    }
+    let exists = false;
+    try {
+      exists = await fileExists(fileUrl);
+    } catch (e) {
+      console.error("[submissions] file lookup failed:", e);
+      return NextResponse.json(
+        { error: "Could not verify the uploaded file. Please try again." },
+        { status: 500 },
+      );
+    }
+    if (!exists) {
+      return NextResponse.json(
+        { error: "We couldn't find the uploaded file. Please attach it again." },
+        { status: 400 },
+      );
+    }
+    filePath = fileUrl;
+  }
+
   const part = await prisma.part.findUnique({
     where: { id: partId },
     include: { section: { select: { title: true } } },
@@ -42,7 +74,7 @@ export async function POST(req: Request) {
       userId: session.user.id,
       partId,
       content: trimmedContent,
-      fileUrl: fileUrl ?? null,
+      fileUrl: filePath,
     },
   });
 
@@ -63,7 +95,7 @@ export async function POST(req: Request) {
         studentEmail: session.user.email ?? "",
         sectionTitle: part.section.title,
         partTitle: part.title,
-        hasFile: !!fileUrl,
+        hasFile: !!filePath,
         contentPreview: trimmedContent ? trimmedContent.slice(0, 280) : null,
         appUrl,
       });

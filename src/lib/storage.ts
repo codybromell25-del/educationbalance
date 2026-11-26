@@ -14,6 +14,7 @@
  */
 import { StorageClient } from "@supabase/storage-js";
 import { randomUUID } from "node:crypto";
+import { SUBMISSION_ALLOWED, type SubmissionFolder } from "@/lib/upload-limits";
 
 export const STORAGE_BUCKET = "course-files";
 
@@ -138,6 +139,50 @@ export async function deleteFile(path: string): Promise<void> {
   if (error && !/not found/i.test(error.message)) {
     throw new Error(`Delete failed: ${error.message}`);
   }
+}
+
+/** True when an object exists in the private bucket at exactly this path. */
+export async function fileExists(path: string): Promise<boolean> {
+  const slash = path.lastIndexOf("/");
+  const folder = slash >= 0 ? path.slice(0, slash) : "";
+  const name = path.slice(slash + 1);
+  if (!name) return false;
+  const storage = getStorageClient();
+  const { data, error } = await storage
+    .from(STORAGE_BUCKET)
+    .list(folder, { limit: 5, search: name });
+  if (error) throw new Error(`Lookup failed: ${error.message}`);
+  return (data ?? []).some((f) => f.name === name && f.id !== null);
+}
+
+// ---------------------------------------------------------------------------
+// Student submissions — direct browser → Supabase upload, the same pattern
+// as the media library below, so a teaching video never passes through a
+// Vercel function and its 4.5 MB request cap. Objects land in the PRIVATE
+// course-files bucket under submissions/ or hourlogs/ as <uuid>.<ext> —
+// the exact shape uploadFile() produced — so every existing reader
+// (signed download links, the admin Submissions page) keeps working.
+// ---------------------------------------------------------------------------
+
+/**
+ * Mints a one-shot signed upload URL for a student file. The extension
+ * must already be validated against SUBMISSION_ALLOWED by the caller
+ * (the sign route does this); it is checked again here as a backstop.
+ */
+export async function createStudentUploadUrl(
+  folder: SubmissionFolder,
+  ext: string,
+): Promise<{ signedUrl: string; path: string }> {
+  if (!SUBMISSION_ALLOWED[ext]) throw new Error(`Unsupported file type: .${ext}`);
+  const path = `${folder}/${randomUUID()}.${ext}`;
+  const storage = getStorageClient();
+  const { data, error } = await storage
+    .from(STORAGE_BUCKET)
+    .createSignedUploadUrl(path);
+  if (error || !data) {
+    throw new Error(`Signed upload URL failed: ${error?.message}`);
+  }
+  return { signedUrl: data.signedUrl, path };
 }
 
 /**
