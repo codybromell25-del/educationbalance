@@ -342,7 +342,7 @@ export const TUTORS_DEFAULT_CONTENT: TutorsContent = {
     {
       slotKey: "tutor-catherine",
       name: "Catherine Keon",
-      role: "Lead Educator & Instructor",
+      role: "Educator & Instructor",
       bio: "",
     },
     {
