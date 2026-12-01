@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/db";
 import ReviewSubmissionButton from "@/components/admin/ReviewSubmissionButton";
-import { resolveFileUrl } from "@/lib/storage";
 
 export default async function AdminSubmissionsPage() {
   const submissions = await prisma.submission.findMany({
@@ -15,16 +14,6 @@ export default async function AdminSubmissionsPage() {
       },
     },
   });
-
-  // Pre-resolve any storage paths to signed URLs so admins can open
-  // attachments without an extra round-trip.
-  const fileSignedUrls = new Map(
-    await Promise.all(
-      submissions
-        .filter((s) => s.fileUrl)
-        .map(async (s) => [s.id, await resolveFileUrl(s.fileUrl)] as const),
-    ),
-  );
 
   const pending = submissions.filter((s) => !s.reviewed);
   const reviewed = submissions.filter((s) => s.reviewed);
@@ -76,9 +65,9 @@ export default async function AdminSubmissionsPage() {
                   {s.content}
                 </p>
               )}
-              {s.fileUrl && fileSignedUrls.get(s.id) && (
+              {s.fileUrl && (
                 <a
-                  href={fileSignedUrls.get(s.id) ?? "#"}
+                  href={`/api/submissions/${s.id}/file`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 mt-3 text-sm text-brand-sage hover:text-brand-sage-dark"
@@ -125,9 +114,9 @@ export default async function AdminSubmissionsPage() {
                     {s.content}
                   </p>
                 )}
-                {s.fileUrl && fileSignedUrls.get(s.id) && (
+                {s.fileUrl && (
                   <a
-                    href={fileSignedUrls.get(s.id) ?? "#"}
+                    href={`/api/submissions/${s.id}/file`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 mt-3 text-sm text-brand-sage hover:text-brand-sage-dark"

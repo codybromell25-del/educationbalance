@@ -264,27 +264,6 @@ export default async function SectionPage({
     ),
   );
 
-  // Resolve any submission file attachments to signed URLs so the
-  // student can re-download their own uploaded work with a sensible
-  // filename ("<part-title>-submission.<ext>").
-  const submissionFileUrls = new Map(
-    await Promise.all(
-      parts
-        .filter((p) => p.type === "SUBMIT" && p.submissions[0]?.fileUrl)
-        .map(
-          async (p) =>
-            [
-              p.submissions[0].id,
-              await resolveFileUrl(
-                p.submissions[0].fileUrl,
-                3600,
-                downloadFilename(`${p.title}-submission`, p.submissions[0].fileUrl!),
-              ),
-            ] as const,
-        ),
-    ),
-  );
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 scroll-smooth">
       {/* Breadcrumb */}
@@ -423,10 +402,9 @@ export default async function SectionPage({
                                 id: part.submissions[0].id,
                                 content: part.submissions[0].content,
                                 fileUrl: part.submissions[0].fileUrl,
-                                fileSignedUrl:
-                                  submissionFileUrls.get(
-                                    part.submissions[0].id,
-                                  ) ?? null,
+                                fileLink: part.submissions[0].fileUrl
+                                  ? `/api/submissions/${part.submissions[0].id}/file?download=1`
+                                  : null,
                                 feedback: part.submissions[0].feedback,
                                 submittedAt:
                                   part.submissions[0].submittedAt.toISOString(),

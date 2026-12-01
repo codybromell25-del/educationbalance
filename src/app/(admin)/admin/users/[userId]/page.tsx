@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { resolveFileUrl } from "@/lib/storage";
 import UserRowActions from "@/components/admin/UserRowActions";
 
 export default async function AdminUserDetailPage({
@@ -186,13 +185,6 @@ export default async function AdminUserDetailPage({
   const quizzesAttempted = quizSummary.length;
 
   // --- Submissions aggregation ---
-  const submissionFileUrls = new Map(
-    await Promise.all(
-      submissions
-        .filter((s) => s.fileUrl)
-        .map(async (s) => [s.id, await resolveFileUrl(s.fileUrl)] as const),
-    ),
-  );
   const submissionsReviewed = submissions.filter((s) => s.reviewed).length;
 
   return (
@@ -475,7 +467,7 @@ export default async function AdminUserDetailPage({
         ) : (
           <ul className="space-y-3">
             {submissions.map((s) => {
-              const fileUrl = submissionFileUrls.get(s.id) ?? null;
+              const fileUrl = s.fileUrl ? `/api/submissions/${s.id}/file` : null;
               return (
                 <li
                   key={s.id}

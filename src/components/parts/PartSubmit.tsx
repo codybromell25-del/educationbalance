@@ -15,8 +15,8 @@ type ExistingSubmission = {
   id: string;
   content: string;
   fileUrl: string | null;
-  /** Pre-resolved signed URL for the existing file (server-rendered). */
-  fileSignedUrl: string | null;
+  /** Link to the file; it signs a fresh storage link on every click. */
+  fileLink: string | null;
   feedback: string | null;
   submittedAt: string;
   reviewed: boolean;
@@ -220,13 +220,13 @@ export default function PartSubmit({
         throw new Error(data.error ?? "Submission failed");
       }
       const data = await res.json();
-      // The new submission's fileSignedUrl will be resolved by the next
-      // server render — for now we keep the page in sync by refreshing.
+      // Show the new submission straight away, file link included, and
+      // refresh so the rest of the page catches up.
       setSubmitted({
         id: data.id,
         content: data.content,
         fileUrl: data.fileUrl,
-        fileSignedUrl: null,
+        fileLink: data.fileUrl ? `/api/submissions/${data.id}/file?download=1` : null,
         feedback: null,
         submittedAt: data.submittedAt,
         reviewed: data.reviewed,
@@ -274,9 +274,9 @@ export default function PartSubmit({
           </p>
         )}
 
-        {shown.fileSignedUrl && (
+        {shown.fileLink && (
           <a
-            href={shown.fileSignedUrl}
+            href={shown.fileLink}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 mt-3 text-sm text-brand-sage hover:text-brand-sage-dark"
