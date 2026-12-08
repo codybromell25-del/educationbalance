@@ -50,12 +50,6 @@ export default async function DashboardLayout({
               >
                 Course
               </Link>
-              <Link
-                href="/discussion"
-                className="text-sm text-brand-primary hover:text-brand-sage transition-colors"
-              >
-                Discussion
-              </Link>
               <span className="text-sm text-brand-muted hidden sm:block">
                 {session.user.name}
               </span>

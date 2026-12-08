@@ -85,6 +85,11 @@ model Cohort {
 /// Open discussion board. Top-level posts have parentId=null; one-level
 /// replies point their parentId at a top-level post. Soft-delete via
 /// deletedAt so the thread structure survives moderation.
+///
+/// SWITCHED OFF December 2026: the pages under src/app/discussion were
+/// removed and /discussion redirects away (see next.config.ts). This table
+/// and its posts are kept ON PURPOSE so the board can be restored from git
+/// history with its content intact. Do not drop the model or the table.
 model DiscussionPost {
   id        String           @id @default(cuid())
   authorId  String
